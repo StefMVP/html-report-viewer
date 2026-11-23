@@ -177,10 +177,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return True
             ref = urlsplit(self.headers.get("Referer", ""))
             return (ref.scheme + "://" + ref.netloc) in self.server.viewer_origins
-        # An ordinary link from another site may open the viewer, but a
-        # report iframe cannot fetch the viewer's controls or token cross-origin.
+        # An ordinary link or F5 refresh of a sandboxed report opens normally,
+        # while a report iframe cannot fetch the viewer's controls or token cross-origin.
+        path = urlsplit(self.path).path
         return (
-            urlsplit(self.path).path in ("/", "/index.html")
+            (path in ("/", "/index.html") or path.startswith("/files/"))
             and self.headers.get("Sec-Fetch-Mode") == "navigate"
             and self.headers.get("Sec-Fetch-Dest") == "document"
         )
@@ -324,8 +325,13 @@ class Handler(SimpleHTTPRequestHandler):
         relative = unquote(url.path[len("/files/") :])
         candidate = resolve_visible(ROOT, Path(relative))
         if candidate is None or not candidate.is_file():
-            self.send_error(404)
-            return
+            # The viewer root is one folder above the first part of a path, as /files/Work/z/...
+            # for /home/<name>/Work/z/...: a report links the path from its root at the second part.
+            parts = Path(relative).parts
+            candidate = resolve_visible(ROOT, Path(*parts[1:])) if len(parts) > 1 else None
+            if candidate is None or not candidate.is_file():
+                self.send_error(404)
+                return
         self.serving_report = True
         if getattr(self.server, "preview_only", False) and candidate.suffix.lower() in (
             ".html",

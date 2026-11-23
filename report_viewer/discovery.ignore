@@ -1,3 +1,5 @@
 # Scan worktree checkouts while leaving every other hidden directory excluded.
 **/.*
 !**/.worktrees/
+
+/Work/agent_config/.worktrees/
