@@ -79,6 +79,16 @@ python3 tests/browser_fixture.py --demo
 
 This serves nine fictional reports from a temporary folder. Open the `viewer` URL that it prints. Stop it with Ctrl+C.
 
+## Compared with other tools
+
+| Tool | Setup | Shows | Search | Listens on | Remote login |
+| --- | --- | --- | --- | --- | --- |
+| **HTML report viewer** | Clone, Python 3.11+ | HTML in all subfolders | Title, description, path | localhost | Tailscale login |
+| [`python -m http.server`](https://docs.python.org/3/library/http.server.html) | None, in Python | One folder | No | All interfaces | No |
+| [miniserve](https://github.com/svenstaro/miniserve) | One binary | One folder | By name | All interfaces | Password |
+
+Use this viewer to find and read the reports from many projects. Use `http.server` or miniserve to share the files in one folder. miniserve also has file upload and TLS.
+
 ## Configure
 
 ```sh
@@ -150,13 +160,16 @@ The two origins must be different.
 
 </details>
 
-## Security
+<details>
+<summary><b>Security</b></summary>
 
 - The viewer and the preview listen on `127.0.0.1` only.
 - The report list API needs a token that only the viewer page gets.
 - Reports load from the preview port in a sandboxed frame, so a report cannot read the viewer.
 - Hidden files and folders, `.git` and `node_modules` are never served. `.worktrees` is the one hidden folder that it shows.
 - Remote access accepts only the `Tailscale-User-Login` in `trusted_user`.
+
+</details>
 
 ## Develop
 
