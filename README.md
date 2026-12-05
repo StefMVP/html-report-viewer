@@ -1,38 +1,101 @@
-# HTML report viewer
+<p align="center">
+  <img src="docs/readme/banner.png" alt="HTML report viewer: every HTML report in one place" width="100%">
+</p>
 
-As my coding agents, create visual build plans and verification reports as HTML files, use this report viewer to keep the scattered files all in one place.
+<p align="center">
+  <b>Find, read and share the HTML reports that your coding agents write.</b><br>
+  One local web page for the report files in all your projects.
+</p>
 
-![Reports from several folders beside a fictional task-board verification report with a UI mockup and test results](docs/viewer.png)
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square" alt="MIT license">
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/dependencies-none-8b949e?style=flat-square" alt="No dependencies">
+  <img src="https://img.shields.io/badge/network-localhost%20only-58a6ff?style=flat-square" alt="Localhost only">
+</p>
 
-## Start
+<p align="center">
+  <img src="docs/readme/demo.webp" width="100%" alt="Open a report, search for plans, then show only mockups">
+</p>
 
-Requires Python 3.11 or newer. The background service also needs Linux and systemd.
+## Why
+
+- **One list.** The viewer finds the HTML files under one folder and shows them newest first, with a type such as Report, Deck or Mockup.
+- **Fast to find.** Search by title, description or path. Filter by type and age. Pin the reports that you need again.
+- **Always current.** An open report reloads when its file changes on disk.
+- **Safe to open.** Reports run in a sandboxed frame on a separate origin. They cannot read the viewer or its token.
+- **Easy to share.** **Download report** saves one standalone HTML file with its styles, images, scripts and frames.
+- **Small.** Python standard library only. No build step.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/reports-dark.png"><img src="docs/readme/reports-light.png" alt="Report list beside a verification report with a task board mockup"></picture>
+      <br><b>Reports</b><br><sub>Newest first, then read</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/search-dark.png"><img src="docs/readme/search-light.png" alt="Search results with one pinned report at the top"></picture>
+      <br><b>Search and pin</b><br><sub>Pinned reports stay first</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mockup-dark.png"><img src="docs/readme/mockup-light.png" alt="The type filter set to Mockup with an interaction mockup open"></picture>
+      <br><b>Types</b><br><sub>Reports, decks, mockups, docs</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/phone-dark.png"><img src="docs/readme/phone-light.png" alt="The report list at phone width" width="260"></picture>
+      <br><b>Phone</b><br><sub>Same list, phone layout</sub>
+    </td>
+  </tr>
+</table>
+
+## Quick start
+
+You need Python 3.11 or newer. The background service also needs Linux and systemd.
 
 ```sh
 git clone https://github.com/StefMVP/html-report-viewer.git
 cd html-report-viewer
-./scripts/report-viewer-service start --root /path/to/reports
+./scripts/report-viewer-service start --root ~/code
 ```
 
-Open **http://localhost:8766**. The service stays active after the terminal closes.
-Use `stop`, `restart`, `status` or `logs` in place of `start` to control it.
+Open **http://localhost:8766**. The service continues after the terminal closes.
+Use `stop`, `restart`, `status` or `logs` in place of `start`.
 
-For foreground use without systemd, run `python3 -m report_viewer --root /path/to/reports`.
-Run `python3 -m report_viewer --help` for other options.
+Without systemd, run it in the foreground:
 
-Choose a root that contains only files you want the browser to read.
-The viewer and separate report preview listen on localhost.
+```sh
+python3 -m report_viewer --root ~/code
+```
 
-## Use
+Choose a root that contains only files that you want the browser to read.
 
-Search by title, description, relative path or full file path. Filter by type or
-age. Pin reports to keep them above other results. Each group shows the newest
-reports first. Filters and the selected report stay in the URL. An open report
-reloads when its file changes on disk.
+## Try it without setup
 
-**Reports and pages** excludes **Code and tests**. This type includes test fixtures
-and templates. To add local source pages, create
-`~/.config/report-viewer/code-patterns` outside your repositories:
+```sh
+python3 tests/browser_fixture.py --demo
+```
+
+This serves nine fictional reports from a temporary folder. Open the `viewer` URL that it prints. Stop it with Ctrl+C.
+
+## Configure
+
+```sh
+python3 -m report_viewer --root ~/code --port 8766 --preview-port 8768
+```
+
+- `--root`: the folder to search for reports. The default is the current folder.
+- `--port`: the viewer port. The default is 8766.
+- `--preview-port`: the report preview port. It must differ from `--port`. The default is 8768.
+- `--state-dir`: the folder for the token and `remote-access.json`. The default is `~/.local/state/report-viewer`.
+
+`report-viewer-service` takes `--root`, `--port` and `--preview-port`, and keeps them on restart.
+
+<details>
+<summary><b>Find and hide pages</b></summary>
+
+**Reports and pages** does not show **Code and tests**. That type includes test fixtures and templates. To move your own source pages there, put path patterns in `~/.config/report-viewer/code-patterns`:
 
 ```text
 # One path pattern per line.
@@ -40,36 +103,33 @@ example-app/ui/*.html
 toolbox/preview/*.html
 ```
 
-The viewer also supports `$XDG_CONFIG_HOME/report-viewer/code-patterns`.
-Patterns match path endings. Letter case does not affect matches. They apply in
-any checkout, worktree, or archive. `*` matches within one path part.
-Empty lines and lines that start with `#` are ignored.
-Changes apply on the next catalog refresh.
-Choose **Code and tests** in the type filter to find these pages.
+To remove pages from the list, put patterns in `~/.config/report-viewer/ignore-patterns`. This also removes pinned matches.
 
-To remove pages from the catalog, add their path patterns to
-`~/.config/report-viewer/ignore-patterns` (or use `$XDG_CONFIG_HOME`).
-This file uses the same pattern rules as `code-patterns`. It also removes pinned
-matches. Edits apply on the next refresh.
+- Both files can also be in `$XDG_CONFIG_HOME/report-viewer/`.
+- A pattern matches the end of a path. `*` matches in one path part. Letter case has no effect.
+- Empty lines and lines that start with `#` are ignored.
+- Changes apply on the next refresh.
 
-Discovery stays on the root filesystem and skips symlinks. It checks file dates
-before it resolves paths or reads page titles. The age filter still includes
-older pinned reports. A filter change starts a new scan.
+Discovery stays on the root filesystem and does not follow symlinks.
 
-**Copy report** copies a local file link. **Download report** saves standalone HTML
-with its styles, images, scripts, media and nested frames. **Open** opens the preview.
-Links to internet sites in a report open in a new tab. Links to absolute file paths
-inside the root open in the preview.
-On mobile, use **Reports** to return to the list and **•••** for report actions.
-
-Downloads preserve active HTML. Live APIs and asset URLs computed by scripts can
-still need their original sources.
+</details>
 
 <details>
-<summary>Mobile access</summary>
+<summary><b>Report actions</b></summary>
 
-Use Tailscale Serve for private access. Save `remote-access.json` in the state
-directory (default: `~/.local/state/report-viewer`):
+- **Copy report** copies a Markdown link to the file path of the report.
+- **Download report** saves standalone HTML. Live APIs and asset URLs that scripts make can still need their original sources.
+- **Open** opens the report preview in a new tab.
+- Links to internet sites open in a new tab. Links to absolute file paths in the root open in the preview.
+- Filters and the open report are in the URL.
+- On a phone, **Reports** goes back to the list and **•••** shows the report actions.
+
+</details>
+
+<details>
+<summary><b>Phone access with Tailscale</b></summary>
+
+Save `remote-access.json` in the state folder (default `~/.local/state/report-viewer`):
 
 ```json
 {
@@ -86,15 +146,26 @@ tailscale serve --bg --https=8445 http://127.0.0.1:8766
 tailscale serve --bg --https=8446 http://127.0.0.1:8768
 ```
 
-The two origins must differ. The app checks the identity supplied by the private proxy.
+The two origins must be different.
 
 </details>
 
-## Development
+## Security
 
-Run `./scripts/check` with Python and Node.js. Run `./scripts/check-package` with
-`uv` to check a clean package install. Browser checks and screenshot commands are
-in `python3 tests/browser_fixture.py --help`.
+- The viewer and the preview listen on `127.0.0.1` only.
+- The report list API needs a token that only the viewer page gets.
+- Reports load from the preview port in a sandboxed frame, so a report cannot read the viewer.
+- Hidden files and folders, `.git` and `node_modules` are never served. `.worktrees` is the one hidden folder that it shows.
+- Remote access accepts only the `Tailscale-User-Login` in `trusted_user`.
+
+## Develop
+
+```sh
+./scripts/check                          # Python and Node.js unit tests
+./scripts/check-package                  # clean package install (needs uv)
+python3 tests/browser_fixture.py --help  # browser checks
+node scripts/readme-media.mjs            # README images (needs Playwright, ImageMagick, ffmpeg)
+```
 
 ## License
 

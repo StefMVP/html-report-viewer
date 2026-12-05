@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as directory:
         "scripts/check-package",
         "tests/root-state.test.mjs",
         "tests/export-check.js",
-        "docs/viewer.png",
+        "docs/readme/banner.png",
     ):
         if not (checkout / name).is_file():
             raise RuntimeError("Source archive is missing " + name)

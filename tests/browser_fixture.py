@@ -82,15 +82,14 @@ Then run the browser checks:
   playwright-cli -s=SESSION run-code --filename tests/export-check.js
   playwright-cli -s=SESSION run-code --filename tests/link-check.js
 
-For the README screenshot, start this fixture with --demo, then run:
-  playwright-cli -s=SESSION run-code --filename tests/capture-readme.js
-The demo uses fictional projects and results. Stop the fixture with Ctrl+C.
+--demo serves fictional projects and results. scripts/readme-media.mjs uses it
+for the README images. Stop the fixture with Ctrl+C.
 """,
 )
 parser.add_argument(
     "--demo",
     action="store_true",
-    help="Use fictional reports for the README screenshot",
+    help="Use fictional reports for the README images",
 )
 options = parser.parse_args()
 
