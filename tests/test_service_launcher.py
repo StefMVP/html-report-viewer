@@ -1,6 +1,6 @@
 """Configured service ports must survive restart and drive the health check."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.machinery
 import importlib.util
 import io
@@ -145,6 +145,43 @@ class ServiceTests(unittest.TestCase):
                 (settings.root, settings.port, settings.preview_port),
                 (base, 15520, 15522),
             )
+
+    def run_launcher(self, base, argv, payloads):
+        with (
+            patch.dict(os.environ, {"XDG_CONFIG_HOME": str(base / "config")}),
+            patch.object(
+                launcher.subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess([], 0),
+            ) as run,
+            patch.object(
+                launcher,
+                "urlopen",
+                side_effect=[io.BytesIO(json.dumps(p).encode()) for p in payloads],
+            ),
+            redirect_stdout(io.StringIO()),
+            patch.object(sys, "argv", ["service", *argv]),
+        ):
+            launcher.main()
+        return [call.args[0][2] for call in run.call_args_list if call.args[0][0] == "systemctl"]
+
+    def test_first_start_requires_a_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_launcher(base, ["start"], [])
+            self.assertFalse((base / "config/systemd/user/report-viewer.service").exists())
+
+    def test_start_restarts_a_stale_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            current = {"app": "workspace-report-viewer", "root": str(base), "version": version()}
+            self.run_launcher(base, ["start", "--root", str(base)], [current])
+            stale = {**current, "version": "old"}
+            actions = self.run_launcher(base, ["start"], [stale, current])
+            self.assertIn("restart", actions)
+            actions = self.run_launcher(base, ["start"], [current, current])
+            self.assertNotIn("restart", actions)
 
 
 if __name__ == "__main__":

@@ -42,6 +42,14 @@ def configured(unit):
     return values
 
 
+def running_version(port):
+    try:
+        with urlopen(f"http://127.0.0.1:{port}/api/health", timeout=1) as response:
+            return json.load(response).get("version")
+    except (URLError, OSError, ValueError):
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -50,7 +58,7 @@ def main():
     parser.add_argument(
         "--root",
         type=Path,
-        help="Report discovery folder (first start defaults to cwd)",
+        help="Report discovery folder (required on first start)",
     )
     parser.add_argument(
         "--previous-root",
@@ -108,7 +116,9 @@ def main():
         or port == preview_port
     ):
         parser.error("Viewer and preview require different ports between 1 and 65535")
-    root = (args.root or current.root or Path.cwd()).expanduser().resolve(strict=True)
+    if not (args.root or current.root):
+        parser.error("--root is required on first start")
+    root = (args.root or current.root).expanduser().resolve(strict=True)
     if not root.is_dir():
         parser.error("--root must be a directory")
     previous_root = args.previous_root or (
@@ -142,6 +152,8 @@ WantedBy=default.target
         unit.parent.mkdir(parents=True, exist_ok=True)
         unit.write_text(contents)
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
+        args.action = "restart"
+    elif args.action == "start" and running_version(port) not in (None, expected_version):
         args.action = "restart"
     subprocess.run(["systemctl", "--user", "enable", unit_name], check=True)
     subprocess.run(["systemctl", "--user", args.action, unit_name], check=True)

@@ -121,3 +121,21 @@ class DiscoveryConfigTests(unittest.TestCase):
         )
         settings.unlink()
         self.assertEqual(set(self.kinds()), visible | hidden)
+
+
+class PathMatcherTests(unittest.TestCase):
+    def test_compiled_patterns_match_like_pathlib(self):
+        patterns = [
+            "*", "*.html", "a/*.html", "b/a/*.html", "/a/*.html", "a/**", "**/x.html",
+            "[ab]/x.html", "a?/x.html", "a//x.html", "./x.html", "x.html/", "*/*/*/*",
+        ]
+        paths = [
+            "x.html", "a/x.html", "b/a/x.html", "c/b/a/x.html", "ab/x.html",
+            "a/b/x.html", "a.b/x.html", "a/x.htm", "a/[ab]/x.html",
+        ]
+        for pattern in patterns:
+            matches = discovery.path_matcher([pattern])
+            for name in paths:
+                path = discovery.PurePosixPath(name)
+                with self.subTest(pattern=pattern, path=name):
+                    self.assertEqual(matches(path.parts), path.match(pattern))
