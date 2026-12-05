@@ -74,6 +74,45 @@ class ServiceTests(unittest.TestCase):
                 for call in health.call_args_list:
                     self.assertEqual(call.args[0], "http://127.0.0.1:15520/api/health")
 
+    def test_unit_runs_from_the_symlinked_checkout_path(self):
+        # A "current" symlink must stay in the unit, so a new release only moves the link.
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            link = base / "current"
+            link.symlink_to(SOURCE.parents[1], target_is_directory=True)
+            loader = importlib.machinery.SourceFileLoader(
+                "service_launcher_link", str(link / "scripts/report-viewer-service")
+            )
+            spec = importlib.util.spec_from_loader(loader.name, loader)
+            linked = importlib.util.module_from_spec(spec)
+            loader.exec_module(linked)
+            root = base / "reports"
+            root.mkdir()
+            payload = json.dumps(
+                {"app": "workspace-report-viewer", "root": str(root), "version": version()}
+            ).encode()
+            with (
+                patch.dict(os.environ, {"XDG_CONFIG_HOME": str(base / "config")}),
+                patch.object(
+                    linked.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess([], 0),
+                ),
+                patch.object(
+                    linked, "urlopen", side_effect=lambda *a, **kw: io.BytesIO(payload)
+                ),
+                redirect_stdout(io.StringIO()),
+                patch.object(
+                    sys,
+                    "argv",
+                    ["service", "start", "--root", str(root)],
+                ),
+            ):
+                linked.main()
+            content = (base / "config/systemd/user/report-viewer.service").read_text()
+            self.assertIn(str(link), content)
+            self.assertNotIn(str(SOURCE.parents[1]) + '"', content)
+
     def test_health_rejects_a_different_root_or_runtime_version(self):
         for wrong in ({"root": "/different/reports"}, {"version": "old"}):
             with self.subTest(wrong=wrong), tempfile.TemporaryDirectory() as directory:
