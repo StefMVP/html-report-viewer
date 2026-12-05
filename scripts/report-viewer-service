@@ -96,7 +96,8 @@ def main():
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    checkout = Path(__file__).resolve().parent.parent
+    # Keep a symlink such as "current" in the unit, so a release only moves the link.
+    checkout = Path(__file__).absolute().parent.parent
     unit = (
         Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
         / "systemd/user"
